@@ -107,20 +107,33 @@ jobs:
           find out -name '*.apk' -exec cp {} "release/${{ env.APP }}-${{ env.VERSION }}.apk" \;
           find out -name '*.ipa' -exec cp {} "release/${{ env.APP }}-${{ env.VERSION }}-unsigned.ipa" \;
           ls -lh release
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ env.VERSION }}
-          name: Ecos de Raiz ${{ env.VERSION }}
-          fail_on_unmatched_files: false
-          body: |
-            **Ecos de Raiz ${{ env.VERSION }}** — RPG 2D de escolhas em pixel art.
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          TAG="v${{ env.VERSION }}"
+          REPO="${{ github.repository }}"
+          NOTES=$(printf '%s\n' \
+            '**Ecos de Raiz ${{ env.VERSION }}** — RPG 2D de escolhas em pixel art.' \
+            '' \
+            '**Android** — `EcosDeRaiz-${{ env.VERSION }}.apk` (assinado em debug). Instale direto, permitindo "instalar de fontes desconhecidas" quando o Android perguntar.' \
+            '' \
+            '**iOS** — `EcosDeRaiz-${{ env.VERSION }}-unsigned.ipa`, compilado sem assinatura. Para instalar no iPhone, re-assine com Sideloadly, AltStore ou Xcode e a sua conta Apple: sem assinatura o iOS nao instala.' \
+            '' \
+            'O jogo tambem roda direto no navegador: abra o `index.html` do repositorio.')
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release edit "$TAG" --repo "$REPO" --title "Ecos de Raiz ${{ env.VERSION }}" --notes "$NOTES"
+          else
+            gh release create "$TAG" --repo "$REPO" --title "Ecos de Raiz ${{ env.VERSION }}" --notes "$NOTES"
+          fi
+          shopt -s nullglob
+          files=(release/*.apk release/*.ipa)
+          if [ ${#files[@]} -gt 0 ]; then
+            gh release upload "$TAG" "${files[@]}" --repo "$REPO" --clobber
+          else
+            echo "nenhum pacote para enviar" >&2
+            exit 1
+          fi
+          gh release view "$TAG" --repo "$REPO" --json assets --jq '.assets[] | "\(.name) \(.size)"'
 
-            **Android** — `EcosDeRaiz-${{ env.VERSION }}.apk` (assinado em debug). Instale direto:
-            permita "instalar de fontes desconhecidas" quando o Android perguntar.
-
-            **iOS** — `EcosDeRaiz-${{ env.VERSION }}-unsigned.ipa` (sem assinatura, compilado em CI).
-            Para instalar no iPhone é preciso re-assinar: use Sideloadly, AltStore ou Xcode
-            com a sua conta Apple. Sem assinatura o iOS não instala.
-
-            Jogue no navegador: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
-            (ative o GitHub Pages em Settings > Pages > Branch: main / root).

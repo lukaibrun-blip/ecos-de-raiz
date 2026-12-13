@@ -1,0 +1,7 @@
+mobile/www/
+mobile/platforms/
+mobile/plugins/
+mobile/node_modules/
+node_modules/
+*.ipa
+.DS_Store

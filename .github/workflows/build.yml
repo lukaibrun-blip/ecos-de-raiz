@@ -1,0 +1,126 @@
+name: Build APK / IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  APP: EcosDeRaiz
+  VERSION: 1.0.0
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Cordova
+        run: npm install --global cordova@12
+      - name: Build APK
+        run: |
+          set -e
+          cd mobile
+          rm -rf www platforms plugins
+          mkdir -p www
+          cp ../index.html www/index.html
+          if [ -d ../assets ]; then cp -r ../assets www/; fi
+          cordova platform add android
+          cordova build android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: mobile/platforms/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install Cordova
+        run: npm install --global cordova@12
+      - name: Prepare iOS project
+        run: |
+          set -e
+          cd mobile
+          rm -rf www platforms plugins
+          mkdir -p www
+          cp ../index.html www/index.html
+          if [ -d ../assets ]; then cp -r ../assets www/; fi
+          cordova platform add ios
+          cordova prepare ios
+      - name: Build unsigned app
+        run: |
+          set -eo pipefail
+          cd mobile/platforms/ios
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" build | tail -n 50
+      - name: Package unsigned IPA
+        run: |
+          set -e
+          cd mobile/platforms/ios
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)
+          echo "app: $APP"
+          rm -rf Payload "${APP}-${{ env.APP }}-${{ env.VERSION }}.ipa"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry "${{ env.APP }}-${{ env.VERSION }}-unsigned.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa
+          path: mobile/platforms/ios/*-unsigned.ipa
+          if-no-files-found: error
+
+  release:
+    needs: [android, ios]
+    if: always() && needs.android.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-apk
+          path: out/android
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: ios-ipa
+          path: out/ios
+      - name: Collect files
+        run: |
+          set -e
+          mkdir -p release
+          find out -name '*.apk' -exec cp {} "release/${{ env.APP }}-${{ env.VERSION }}.apk" \;
+          find out -name '*.ipa' -exec cp {} "release/${{ env.APP }}-${{ env.VERSION }}-unsigned.ipa" \;
+          ls -lh release
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          name: Ecos de Raiz ${{ env.VERSION }}
+          fail_on_unmatched_files: false
+          body: |
+            **Ecos de Raiz ${{ env.VERSION }}** — RPG 2D de escolhas em pixel art.
+
+            **Android** — `EcosDeRaiz-${{ env.VERSION }}.apk` (assinado em debug). Instale direto:
+            permita "instalar de fontes desconhecidas" quando o Android perguntar.
+
+            **iOS** — `EcosDeRaiz-${{ env.VERSION }}-unsigned.ipa` (sem assinatura, compilado em CI).
+            Para instalar no iPhone é preciso re-assinar: use Sideloadly, AltStore ou Xcode
+            com a sua conta Apple. Sem assinatura o iOS não instala.
+
+            Jogue no navegador: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+            (ative o GitHub Pages em Settings > Pages > Branch: main / root).

@@ -26,7 +26,8 @@ jobs:
           java-version: '17'
       - name: Check game script
         run: |
-          node -e 'const fs=require("fs");const h=fs.readFileSync("index.html","utf8");const r=/<script>([\s\S]*?)<\/script>/g;let m,n=0,b=0;while((m=r.exec(h))){n++;try{new Function(m[1])}catch(e){b=1;console.error("script #"+n+": "+e.message)}}if(!n||b){process.exit(1)}console.log("scripts ok: "+n)'
+          node -e 'const fs=require("fs");const h=fs.readFileSync("index.html","utf8");const r=/<script>([\s\S]*?)<\/script>/g;let m,n=0;while((m=r.exec(h))){n++;fs.writeFileSync("check"+n+".js",m[1])}if(!n){console.error("nenhum <script> em index.html");process.exit(1)}console.log("scripts extraidos: "+n)'
+          for f in check*.js; do node --check "$f"; done
       - name: Install Cordova
         run: npm install --global cordova@12
       - name: Build APK

@@ -14,10 +14,14 @@ Abra `index.html` no navegador, ou use a preview do projeto. Nada precisa ser in
 
 Cada push na `main` dispara o workflow [Build APK / IPA](.github/workflows/build.yml), que compila os dois pacotes com Cordova e publica um release:
 
-- **Android** — `EcosDeRaiz-1.0.0.apk` (assinado em modo debug, instala direto com "fontes desconhecidas" liberado).
-- **iOS** — `EcosDeRaiz-1.0.0-unsigned.ipa` (compilado sem assinatura pela CI; para instalar no iPhone é preciso re-assinar com Sideloadly, AltStore ou Xcode e uma conta Apple).
+- **Android** — `EcosDeRaiz-1.1.0.apk` (assinado em modo debug, instala direto com "fontes desconhecidas" liberado).
+- **iOS** — `EcosDeRaiz-1.1.0-unsigned.ipa` (compilado sem assinatura pela CI; para instalar no iPhone é preciso re-assinar com Sideloadly, AltStore ou Xcode e uma conta Apple).
 
 Pacotes ficam em **Releases** do repositório.
+
+### Correção 1.1.0
+
+O APK 1.0.0 abria numa tela preta com os botões mortos: o `index.html` usava recursos de JavaScript que o WebView do Android do aparelho não entende (`?.`, spread de objeto) e `CanvasRenderingContext2D.roundRect`, que só existe em WebView novo. O script inteiro falhava ao carregar, então nada era desenhado e nenhum toque era lido. Na 1.1.0 tudo isso foi trocado por equivalente compatível, o canvas passou a preencher a tela sem depender de `dvh`/`aspect-ratio`, os controles ganharam fallback de toque e toque de erro aparece na tela em vez de preto.
 
 ## Estrutura
 

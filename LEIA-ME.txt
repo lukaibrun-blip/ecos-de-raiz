@@ -1,0 +1,6 @@
+ECOS DE RAIZ
+
+Como jogar: extraia a pasta e abra o arquivo index.html no navegador (Chrome, Safari, Edge).
+Controles no PC: setas/WASD mover, Z confirmar, X cancelar/correr, C menu.
+No celular: use o analogico e os botoes na tela.
+O save fica salvo no navegador.

@@ -30,10 +30,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
-
       - name: Instalar plataforma Android
-        run: sdkmanager --install "platforms;android-34" "build-tools;34.0.0"
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKM="$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)"
+          echo "sdkmanager: $SDKM"
+          yes | "$SDKM" --install "platforms;android-34" "build-tools;34.0.0" > /dev/null
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
 
       - name: Copiar o jogo para dentro do app
         run: |
@@ -82,8 +85,9 @@ jobs:
             brew install xcodegen
             XG=xcodegen
           fi
-          "$XG" generate --spec project.yml --project ios
-          ls ios
+          cd ios
+          "$XG" generate
+          ls
 
       - name: Compilar
         run: |

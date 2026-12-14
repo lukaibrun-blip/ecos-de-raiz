@@ -4,3 +4,36 @@ Como jogar: extraia a pasta e abra o arquivo index.html no navegador (Chrome, Sa
 Controles no PC: setas/WASD mover, Z confirmar, X cancelar/correr, C menu.
 No celular: use o analogico e os botoes na tela.
 O save fica salvo no navegador.
+
+APK E IPA
+
+O jogo tambem roda como app:
+
+- android/  app Android (WebView com o index.html dentro de assets)
+- ios/      app iOS (WKWebView abrindo o index.html em ecos://app/)
+
+Os dois pacotes sao compilados pelo GitHub Actions a cada push na main
+(.github/workflows/build.yml) e ficam em:
+https://github.com/lukaibrun-blip/ecos-de-raiz/releases/tag/app
+
+- Ecos-de-Raiz.apk           instala direto no Android (liberar "fontes desconhecidas")
+- Ecos-de-Raiz-unsigned.ipa  iPhone: precisa re-assinar com Sideloadly, AltStore ou Xcode
+
+O index.html da raiz e a unica fonte do jogo: o build copia ele para dentro
+dos dois apps, junto com assets/icon.png.
+
+A TELA PRETA
+
+Era o script do jogo quebrando inteiro dentro do WebView: o index.html usava
+"?." e spread de objeto (JavaScript que WebView antigo do Android nao le) e
+CanvasRenderingContext2D.roundRect, que so existe em WebView novo. O script
+nao carregava, entao nada era desenhado e nenhum toque era lido: sobrava a
+tela preta com os botoes em volta.
+
+O que mudou no index.html:
+
+- "?." e spread de objeto trocados por forma compativel
+- polyfill de roundRect
+- loop com requestAnimationFrame e fallback, com a primeira frame sincrona
+- toque nos botoes e no analogico tambem sem PointerEvent
+- qualquer erro agora aparece escrito na tela, nunca tela preta

@@ -54,8 +54,10 @@ jobs:
 
       - name: Separar o APK
         run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          unzip -l "$APK" | grep -E "assets/index.html|ic_launcher|classes.dex"
           mkdir -p dist
-          cp android/app/build/outputs/apk/release/app-release.apk dist/Ecos-de-Raiz.apk
+          cp "$APK" dist/Ecos-de-Raiz.apk
           ls -la dist
 
       - uses: actions/upload-artifact@v4
@@ -106,6 +108,8 @@ jobs:
         run: |
           APP="$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)"
           echo "app: $APP"
+          ls "$APP"
+          find "$APP" -name 'index.html'
           rm -rf Payload dist
           mkdir -p Payload dist
           cp -R "$APP" Payload/

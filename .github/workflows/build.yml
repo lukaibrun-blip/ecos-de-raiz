@@ -1,0 +1,115 @@
+name: Gerar APK e IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'assets/**'
+      - 'android/**'
+      - 'ios/**'
+      - '.github/workflows/build.yml'
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GRADLE_VERSION: '8.7'
+
+jobs:
+  apk:
+    name: APK (Android)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Instalar plataforma Android
+        run: sdkmanager --install "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Copiar o jogo para dentro do app
+        run: |
+          mkdir -p android/app/src/main/assets android/app/src/main/res/mipmap-nodpi
+          cp index.html android/app/src/main/assets/index.html
+          cp assets/icon.png android/app/src/main/res/mipmap-nodpi/ic_launcher.png
+
+      - name: Baixar o Gradle
+        run: |
+          curl -sSLo /tmp/gradle.zip "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip"
+          unzip -q /tmp/gradle.zip -d /tmp
+
+      - name: Compilar
+        run: /tmp/gradle-${GRADLE_VERSION}/bin/gradle -p android assembleRelease --no-daemon
+
+      - name: Separar o APK
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk dist/Ecos-de-Raiz.apk
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ecos-de-Raiz-APK
+          path: dist/Ecos-de-Raiz.apk
+          if-no-files-found: error
+
+  ipa:
+    name: IPA (iOS)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copiar o jogo para dentro do app
+        run: |
+          mkdir -p ios/Resources/Assets.xcassets/AppIcon.appiconset
+          cp index.html ios/Resources/index.html
+          sips -z 1024 1024 assets/icon.png --out ios/Resources/Assets.xcassets/AppIcon.appiconset/Icon.png
+
+      - name: Gerar o projeto Xcode
+        run: |
+          if curl -fsSLo /tmp/xcodegen.zip "https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip"; then
+            unzip -q /tmp/xcodegen.zip -d /tmp/xcodegen
+            XG=/tmp/xcodegen/xcodegen/bin/xcodegen
+          else
+            brew install xcodegen
+            XG=xcodegen
+          fi
+          "$XG" generate --spec project.yml --project ios
+          ls ios
+
+      - name: Compilar
+        run: |
+          xcodebuild \
+            -project ios/EcosDeRaiz.xcodeproj \
+            -scheme EcosDeRaiz \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Empacotar o IPA
+        run: |
+          APP="$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)"
+          echo "app: $APP"
+          rm -rf Payload dist
+          mkdir -p Payload dist
+          cp -R "$APP" Payload/
+          ditto -c -k --sequesterRsrc --keepParent Payload dist/Ecos-de-Raiz-unsigned.ipa
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ecos-de-Raiz-IPA
+          path: dist/Ecos-de-Raiz-unsigned.ipa
+          if-no-files-found: error

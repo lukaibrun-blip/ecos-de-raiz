@@ -16,19 +16,35 @@ canvas{height:100%;max-width:100%;aspect-ratio:4/3;image-rendering:pixelated;bac
 html{overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;width:100%}
 @media (orientation:portrait){body{flex-direction:column;justify-content:flex-start;align-items:center}canvas{width:100%;height:auto;max-width:100%;aspect-ratio:4/3;margin-top:env(safe-area-inset-top,0px)}#st{left:5vw;bottom:5vh}#bt{right:5vw;bottom:5vh}}
 @media (hover:hover) and (pointer:fine){#st,#bt{display:none}}
+#erro,.aviso{position:fixed;z-index:99;font:13px/1.4 monospace;color:#eee}
+#erro{display:none;left:0;right:0;bottom:0;flex-direction:column;gap:4px;padding:10px 14px;background:#3a0d0d;border-top:2px solid #a33}
+#erro b{color:#ff8080;font-size:14px}
+#erroMsg{color:#ffb0b0;max-height:26vh;overflow:auto;word-break:break-word}
+#erro span{color:#d8b0b0;font-size:12px}
+.aviso{display:flex;inset:0;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:26px;text-align:center;background:#150c0c}
 </style></head><body>
 <canvas id="c" width="640" height="480"></canvas>
 <div id="st"><div id="kn"></div></div>
 <div id="bt"><button data-k="KeyZ">Z</button><button data-k="KeyX">X</button><button data-k="KeyC">C</button></div>
 <div id="rot">↻ Gire o celular para o modo deitado para jogar</div>
+<div id="erro"><b>O jogo não iniciou</b><span id="erroMsg"></span><span>Se é pelo APK, atualize o "Android System WebView" na Play Store e abra de novo.</span></div>
+<noscript><div class="aviso">Este jogo precisa de JavaScript ativado.</div></noscript>
+<script>
+(function(){var p=CanvasRenderingContext2D.prototype;if(p.roundRect)return;p.roundRect=function(x,y,w,h,r){var d=Array.isArray(r)?r:[r,r,r,r],m=Math.min(Math.abs(w)/2,Math.abs(h)/2),c=Math.max(0,Math.min(d[0]||0,m)),c1=Math.max(0,Math.min(d.length>1?d[1]||0:d[0]||0,m)),c2=Math.max(0,Math.min(d.length>2?d[2]||0:d[0]||0,m)),c3=Math.max(0,Math.min(d.length>3?d[3]||0:c1,m));this.moveTo(x+c,y);this.lineTo(x+w-c1,y);this.arcTo(x+w,y,x+w,y+c1,c1);this.lineTo(x+w,y+h-c2);this.arcTo(x+w,y+h,x+w-c2,y+h,c2);this.lineTo(x+c3,y+h);this.arcTo(x,y+h,x,y+h-c3,c3);this.lineTo(x,y+c);this.arcTo(x,y,x+c,y,c);return this}})();
+function __erro(t){var d=document.getElementById('erro'),s=document.getElementById('erroMsg');if(!d)return;d.style.display='flex';if(s)s.textContent=String(t||'erro desconhecido')}
+addEventListener('error',function(e){__erro(e&&e.message)});
+addEventListener('unhandledrejection',function(e){__erro(e&&e.reason&&e.reason.message||e&&e.reason)});
+</script>
 <script>
 const C=document.getElementById('c'),X=C.getContext('2d');
+if(!X)throw new Error('Canvas 2D indisponível neste aparelho');
 let ac,K={},P={},M='title',G,D,B,E,sel=0,ps='main',steps=0,encAt=300,fade=0,lt=0,fc=[0,1],msg='',cur='',stp=0,tm=0;
 const CF={v:1,t:1},VO=[0,.5,1],TS=[60,32,16],TH=[0,10,25,45,70,110,160,9999];
 const kd=c=>{if(!K[c])P[c]=1;K[c]=1;if(!ac)try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}};
 addEventListener('keydown',e=>{kd(e.code);if(/Arrow|Space/.test(e.code))e.preventDefault()});
 addEventListener('keyup',e=>K[e.code]=0);
-document.querySelectorAll('[data-k]').forEach(b=>{const c=b.dataset.k;b.onpointerdown=e=>{e.preventDefault();kd(c)};b.onpointerup=b.onpointerleave=()=>K[c]=0});
+document.querySelectorAll('[data-k]').forEach(b=>{const c=b.dataset.k;b.onpointerdown=e=>{e.preventDefault();kd(c)};b.onpointerup=b.onpointerleave=()=>K[c]=0;
+if(!window.PointerEvent){b.addEventListener('touchstart',e=>{e.preventDefault();kd(c)},{passive:false});b.addEventListener('touchend',e=>{e.preventDefault();K[c]=0},{passive:false});b.addEventListener('touchcancel',()=>{K[c]=0})}});
 const ok=()=>P.KeyZ||P.Enter||P.Space,no=()=>P.KeyX||P.Escape,pL=()=>P.ArrowLeft||P.KeyA,pR=()=>P.ArrowRight||P.KeyD,pU=()=>P.ArrowUp||P.KeyW,pD=()=>P.ArrowDown||P.KeyS;
 const rnd=Math.random,n12=s=>220*2**(s/12);
 function tone(f,d,t='square',v=.15){if(!ac||!f||!VO[CF.v])return;try{const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.value=v*VO[CF.v]+.0001;g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
@@ -133,7 +149,7 @@ X.restore()}
 const Q=()=>G.fl.boss?14:8;
 const dk=()=>G.kills>=3&&G.sp==0,am=()=>sd()?'sad':dk()?'dark':G.a>4?(G.a==7?'pal3':G.a==8?'pal2':'pal'):G.a?'flor':'vila';
 const newG=()=>({hp:20,mhp:20,atk:2,def:0,exp:0,lv:1,gold:10,inv:['Pão','Pão'],wep:'Galho',arm:'Lenço',kills:0,sp:0,fl:{},a:0,x:9*32+6,y:12*32+6});
-const AT=()=>G.atk+(ITEMS[G.wep]?.w||0),DF=()=>G.def+(ITEMS[G.arm]?.d||0);
+const AT=()=>G.atk+((ITEMS[G.wep]&&ITEMS[G.wep].w)||0),DF=()=>G.def+((ITEMS[G.arm]&&ITEMS[G.arm].d)||0);
 function save(){try{localStorage.setItem('ecos_save',JSON.stringify(G));return 1}catch(e){return 0}}
 function load(){try{const s=localStorage.getItem('ecos_save');if(s){G=JSON.parse(s);return 1}}catch(e){}return 0}
 function go(a,x,y){fade=1;G.a=a;G.x=x;G.y=y;steps=0;music(am())}
@@ -144,7 +160,7 @@ function ddl(dt){const l=D.ls[D.i],q=typeof l=='string'?l:l.q;D.t+=dt*[60,32,16]
 if(!full&&(D.t|0)>D.b){D.b=D.t|0;tone(D.v,.04,'square',.1)}
 if(full&&l.o){if(pU()||pD())D.c=1-D.c}
 if(ok()){if(!full)D.t=q.length;else if(l.o){const r=fn(l.f,D.c);if(r)say(r);else D=null}else{D.i++;D.t=0;D.b=0;if(D.i>=D.ls.length)D=null}}}
-function free(x,y){const m=MAPS[G.a].m;for(const[a,b]of[[0,0],[19,0],[0,19],[19,19]]){const c=m[(y+b)>>5]?.[(x+a)>>5];if(!c||'.SDBuvdXowme'.indexOf(c)<0)return 0}
+function free(x,y){const m=MAPS[G.a].m;for(const[a,b]of[[0,0],[19,0],[0,19],[19,19]]){const c=(m[(y+b)>>5]||'')[(x+a)>>5];if(!c||'.SDBuvdXowme'.indexOf(c)<0)return 0}
 for(const n of NP[G.a]){if(n.van&&dk())continue;if(Math.abs(x+10-(n.x*32+16))<22&&Math.abs(y+10-(n.y*32+16))<22)return 0}return 1}
 function wupd(dt){if(D){ddl(dt);return}
 if(P.KeyC||P.Escape){M='pause';ps='main';sel=0;msg='';return}
@@ -152,15 +168,15 @@ let dx=(K.ArrowRight||K.KeyD?1:0)-(K.ArrowLeft||K.KeyA?1:0),dy=(K.ArrowDown||K.K
 if(dx||dy){fc=Math.abs(dx)>=Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)];const sp=(K.ShiftLeft||K.KeyX?170:100)*dt;
 if(dx&&free(G.x+dx*sp,G.y)){G.x+=dx*sp;mv+=sp}if(dy&&free(G.x,G.y+dy*sp)){G.y+=dy*sp;mv+=sp}}
 const m=MAPS[G.a].m,ch=m[(G.y+10)>>5][(G.x+10)>>5];
-const ex={'0D':[1,38,230],'1D':[0,42*32+6,8*32+6],'1u':[2,10*32+6,13*32+6],'1v':[3,10*32+6,13*32+6],'1d':[4,10*32+6,38],'2d':[1,5*32+6,38],'3d':[1,13*32+6,38],'4u':[1,8*32+6,13*32+6],'5D':[1,18*32+6,7*32+6],'5u':[6,22*32+6,26*32+6],'5d':[8,22*32+6,2*32+6],'5e':[7,2*32+6,12*32+6],'6d':[5,28*32+6,2*32+6],'6e':[9,2*32+6,10*32+6],'7D':[5,53*32+6,16*32+6],'8u':[5,28*32+6,29*32+6],'9D':[6,42*32+6,12*32+6],...(G.fl.boss?{'1B':[5,2*32+6,12*32+6]}:{})}[G.a+ch];if(ex){go(...ex);return}
+const ex={'0D':[1,38,230],'1D':[0,42*32+6,8*32+6],'1u':[2,10*32+6,13*32+6],'1v':[3,10*32+6,13*32+6],'1d':[4,10*32+6,38],'2d':[1,5*32+6,38],'3d':[1,13*32+6,38],'4u':[1,8*32+6,13*32+6],'5D':[1,18*32+6,7*32+6],'5u':[6,22*32+6,26*32+6],'5d':[8,22*32+6,2*32+6],'5e':[7,2*32+6,12*32+6],'6d':[5,28*32+6,2*32+6],'6e':[9,2*32+6,10*32+6],'7D':[5,53*32+6,16*32+6],'8u':[5,28*32+6,29*32+6],'9D':[6,42*32+6,12*32+6]}[G.a+ch]||(G.fl.boss&&G.a+ch=='1B'?[5,2*32+6,12*32+6]:null);if(ex){go(ex[0],ex[1],ex[2]);return}
 if(ch=='X'&&!D){G.x-=fc[0]*40;G.y-=fc[1]*40;say(['Uma neblina densa bloqueia o caminho.','(A história continua em breve.)'])}
 if(ch=='B'&&!G.fl.boss){G.x-=40;if(G.fl.l1&&G.fl.l2)sbat(3);else say(['O portão está selado por duas travas.','(Procure as alavancas nas áreas da floresta: duas para cima, uma para baixo.)'])}
 if(ok()){const px=G.x+10+fc[0]*24,py=G.y+10+fc[1]*24;
 const n=NP[G.a].find(n=>!(n.van&&dk())&&Math.abs(n.x*32+16-px)<20&&Math.abs(n.y*32+16-py)<20);
 if(n){const sc=dk();const ls=sd()?SSL[(n.x+n.y)%SSL.length]:sc?n.s:(G.fl[n.n]&&n.l2?n.l2:n.l);G.fl[n.n]=1;say(ls,n.v)}
-else if(m[py>>5]?.[px>>5]=='L'){const k='l'+(G.a==2?1:2);if(G.fl[k])say(['(A alavanca já está ativada.)']);else{G.fl[k]=1;tone(150,.3,'sawtooth',.2);say(['Clanc! Você ativou a alavanca.'+(G.fl.l1&&G.fl.l2?' Ao longe, o portão se destrava.':' Ainda falta uma.')])}}else if(m[py>>5]?.[px>>5]=='C'){const k=G.a+'_'+(px>>5)+'_'+(py>>5);if(G.fl[k])say(['(Está vazio.)']);else if(G.inv.length>=8)say(['Mochila cheia!']);else{G.fl[k]=1;G.inv.push(CH[k]);if(k=='1_16_13')G.fl.sec=1;say(['Você encontrou: '+CH[k]+'!'])}}}
+else if((m[py>>5]||'')[px>>5]=='L'){const k='l'+(G.a==2?1:2);if(G.fl[k])say(['(A alavanca já está ativada.)']);else{G.fl[k]=1;tone(150,.3,'sawtooth',.2);say(['Clanc! Você ativou a alavanca.'+(G.fl.l1&&G.fl.l2?' Ao longe, o portão se destrava.':' Ainda falta uma.')])}}else if((m[py>>5]||'')[px>>5]=='C'){const k=G.a+'_'+(px>>5)+'_'+(py>>5);if(G.fl[k])say(['(Está vazio.)']);else if(G.inv.length>=8)say(['Mochila cheia!']);else{G.fl[k]=1;G.inv.push(CH[k]);if(k=='1_16_13')G.fl.sec=1;say(['Você encontrou: '+CH[k]+'!'])}}}
 if(mv&&G.a>0&&!(G.kills>=Q()&&G.sp==0)){steps+=mv;if(steps>encAt){steps=0;encAt=(G.a>4?1100:800)+rnd()*900;sbat(POOL[G.a]?POOL[G.a][rnd()*POOL[G.a].length|0]:rnd()*3|0)}}}
-function sbat(i){const e={...EN[i]};if(e.boss&&G.kills>=8&&G.sp==0){e.n='Raiz Final';e.at=9;e.need=99;e.gen=1;e.fl='O vale está vazio. Só restou ela.'}
+function sbat(i){const e=Object.assign({},EN[i]);if(e.boss&&G.kills>=8&&G.sp==0){e.n='Raiz Final';e.at=9;e.need=99;e.gen=1;e.fl='O vale está vazio. Só restou ela.'}
 B={e,hp:e.hp,mood:0,st:'text',msg:'* '+e.n+' aparece! '+e.fl,t:0,nx:()=>{B.st='menu';B.s=0},bob:0,sh:0,show:0};M='battle';fade=1;music(sd()?'sadb':e.boss?'boss':G.a>4?(G.a==9?'pl2':'pl'+(G.a-4)):'luta')}
 function bsay(t,nx){B.st='text';B.msg=t;B.t=0;B.nx=nx}
 const BX=220,BY=240,BW=200,BH=130;
@@ -174,7 +190,7 @@ function nxt(k){G.fl.boss=1;D=null;M='world';G.hp=G.mhp;const L=k=='spare'?['Mã
 function tflee(){B.hp=1;B.show=2;bsay('* Tomo cai de joelhos. Ela se levanta com 1 de HP.',()=>bsay('* "Isto... não acabou." Ela some entre as sombras.',()=>nxt('tomo')))}
 function dseg(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy||1;let t=((px-x1)*dx+(py-y1)*dy)/l;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(x1+t*dx),py-(y1+t*dy))}
 function rs(q){const L=320;if(q.k=='d'){const a=q.ang!=null?q.ang:rnd()*3.14,c=Math.cos(a)*L,s=Math.sin(a)*L;q.x1=B.hx-c;q.y1=B.hy-s;q.x2=B.hx+c;q.y2=B.hy+s}else if(q.k=='v'){q.x1=q.x2=q.px;q.y1=-20;q.y2=BH+20}else if(q.k=='h'){q.x1=-20;q.x2=BW+20;q.y1=q.y2=q.py}else if(q.k=='r'){const a=rnd()*3.14,cx=rnd()*BW,cy=rnd()*BH;q.x1=cx-Math.cos(a)*45;q.y1=cy-Math.sin(a)*45;q.x2=cx+Math.cos(a)*45;q.y2=cy+Math.sin(a)*45}else{const s4=rnd()*4|0,sx=s4==0?-10:s4==1?BW+10:rnd()*BW,sy=s4==2?-10:s4==3?BH+10:rnd()*BH;q.x1=sx;q.y1=sy;q.x2=B.hx;q.y2=B.hy}}
-function tslash(){B.tn=(B.tn||0)+1;const ph2=B.hp<B.e.hp/2,w=ph2?.5:.7,S=B.sl,add=(o,d)=>S.push({t:-d,w,a:.16,...o});
+function tslash(){B.tn=(B.tn||0)+1;const ph2=B.hp<B.e.hp/2,w=ph2?.5:.7,S=B.sl,add=(o,d)=>S.push(Object.assign({t:-d,w:w,a:.16},o));
 const ch=(k,off)=>{if(k==0){for(let i=0;i<(ph2?4:3);i++)add({k:'d'},off+i*(ph2?.75:1))}else if(k==1){for(let i=0;i<2;i++){add({k:'d',ang:.785},off+i*1.5);add({k:'d',ang:-.785},off+i*1.5)}}else if(k==2){const n=5,gap=rnd()*n|0;for(let i=0;i<n;i++)if(i!=gap)add({k:'v',px:20+i*40},off+i*.3)}else if(k==3){for(let i=0;i<(ph2?4:3);i++)add({k:'s'},off+i*.85)}else if(k==4){const g=rnd()*3|0;for(let i=0;i<3;i++)if(i!=g)add({k:'h',py:20+i*45},off+i*.4)}else if(k==5){for(let i=0;i<2;i++){add({k:'d',ang:0},off+i*1.3);add({k:'d',ang:1.5708},off+i*1.3)}}else if(k==6){[.3,1.1,1.9,2.6].forEach((a,i)=>add({k:'d',ang:a},off+(ph2?i*.35:0)))}else{for(let i=0;i<(ph2?6:5);i++)add({k:'r'},off+i*.5)}};
 const k=rnd()*8|0,k2=(k+1+(rnd()*7|0))%8;ch(k,0);ch(k2,5)}
 function stomo(){const pr=G.fl.promise,hp=pr?110:95,at=pr?9:8;const e={n:'Tomo',tomo:1,fin:1,c:'#6a8fd9',hp,at,g:0,x:0,pat:'tomo',need:99,fl:'Tomo aperta a faca. Os olhos não piscam.',acts:[['Observar','TOMO — ATK '+at+'. '+(pr?'Você prometeu. A raiva dela é dobrada.':'Só quer que você sinta o que ela sentiu.'),0],['Falar','Você tenta falar. Ela não ouve.',0],['Pedir perdão','Tarde demais.',0]]};
@@ -247,7 +263,9 @@ else if(ps=='items'&&G.inv[sel]){const it=G.inv[sel],d=ITEMS[it];if(d.h){G.hp=Ma
 const TO=()=>['Novo jogo','Continuar','Som: '+['mudo','médio','alto'][CF.v],'Texto: '+['rápido','normal','lento'][CF.t]];
 function tupd(){if(pU())sel=(sel+3)%4;if(pD())sel=(sel+1)%4;if(ok()){if(!MU[cur])music('vila');if(sel==0){G=newG();M='world';D=null;music('vila');say(['Lia caiu no Vale dos Ecos. Fale com Tomo (Z). Chegue ao portão leste.'])}
 else if(sel==1){if(load()){M='world';D=null;music(am())}else msg='Nenhum save encontrado.'}else if(sel==2)CF.v=(CF.v+1)%3;else CF.t=(CF.t+1)%3}}
-function loop(t){const dt=Math.min(.05,(t-lt)/1000||0);lt=t;tm+=dt;fade=Math.max(0,fade-dt*2);
+const RAF=f=>{if(window.requestAnimationFrame)requestAnimationFrame(f);else setTimeout(()=>f(Date.now()),16)};
+function loop(t){try{step(t)}catch(e){try{__erro('Erro no jogo: '+((e&&e.message)||e))}catch(x){}}RAF(loop)}
+function step(t){const dt=Math.min(.05,(t-lt)/1000||0);lt=t;tm+=dt;fade=Math.max(0,fade-dt*2);
 if(M=='title')tupd();else if(M=='world')wupd(dt);else if(M=='battle')bupd(dt);else if(M=='pause')pupd();
 else if(M=='over'){if(ok()){if(load()){M='world';D=null;music(am())}else{M='title';sel=0}}}
 else if(M=='end'){E.t+=dt*30;if(ok()){if(E.i<ENDS[E.id].length-1&&E.t>10){E.i++;E.t=0}else if(E.i>=ENDS[E.id].length-1&&E.t>10){M='title';sel=0;music('')}}}
@@ -259,14 +277,20 @@ else if(M=='end'){X.fillStyle='#000';X.fillRect(0,0,640,480);const L=ENDS[E.id];
 function wrapC(s,y){X.textAlign='center';let l='',yy=y;for(const w of s.split(' ')){if(X.measureText(l+w).width>520){X.fillText(l,320,yy);yy+=26;l=''}l+=w+' '}X.fillText(l,320,yy)}
 T('Lv '+G.lv+' · Derrotados '+G.kills+' · Poupados '+G.sp,320,440,'#888',16,'center');if(E.i>=L.length-1&&E.t>10)T('Obrigado por jogar! (Z)',320,465,'#ff0',16,'center')}
 if(fade>0){X.fillStyle='rgba(0,0,0,'+fade+')';X.fillRect(0,0,640,480)}
-P={};requestAnimationFrame(loop)}
+P={}}
 var AN={on:0,x:0,y:0};
 (function(){const s=document.getElementById('st'),k=document.getElementById('kn'),A4=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'];let id=null;
 function set(dx,dy){AN.on=Math.hypot(dx,dy)>.25;AN.x=AN.on?dx:0;AN.y=AN.on?dy:0;const v={ArrowLeft:dx<-.4,ArrowRight:dx>.4,ArrowUp:dy<-.4,ArrowDown:dy>.4};A4.forEach(c=>{if(v[c])kd(c);else K[c]=0})}
-function mv(e){const r=s.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=(e.clientX-cx)/65,dy=(e.clientY-cy)/65;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}k.style.transform='translate('+dx*45+'px,'+dy*45+'px)';set(dx,dy)}
-s.onpointerdown=e=>{e.preventDefault();id=e.pointerId;try{s.setPointerCapture(id)}catch(x){}mv(e)};
-s.onpointermove=e=>{if(e.pointerId==id)mv(e)};
-s.onpointerup=s.onpointercancel=()=>{id=null;k.style.transform='';set(0,0)};
+function mv(px,py){const r=s.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=(px-cx)/65,dy=(py-cy)/65;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}k.style.transform='translate('+dx*45+'px,'+dy*45+'px)';set(dx,dy)}
+function rel(){id=null;k.style.transform='';set(0,0)}
+if(window.PointerEvent){
+s.onpointerdown=e=>{e.preventDefault();id=e.pointerId;try{s.setPointerCapture(id)}catch(x){}mv(e.clientX,e.clientY)};
+s.onpointermove=e=>{if(e.pointerId==id)mv(e.clientX,e.clientY)};
+s.onpointerup=s.onpointercancel=rel}else{
+s.addEventListener('touchstart',e=>{e.preventDefault();const t=e.changedTouches[0];id=t.identifier;mv(t.clientX,t.clientY)},{passive:false});
+s.addEventListener('touchmove',e=>{e.preventDefault();const t=e.changedTouches[0];if(t&&t.identifier==id)mv(t.clientX,t.clientY)},{passive:false});
+s.addEventListener('touchend',e=>{e.preventDefault();rel()},{passive:false});
+s.addEventListener('touchcancel',()=>{rel()},{passive:false})}
 addEventListener('pointerdown',()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}},{once:true})})();
 function person(x,y,c,t,h='#3b2a1e'){const w=t?Math.sin(t*14)*2:0;X.fillStyle='#0006';X.beginPath();X.ellipse(x+11,y+21,9,3,0,0,7);X.fill();
 X.fillStyle='#000a';X.fillRect(x+2,y-3,18,12);X.fillRect(x+2,y+8,18,11);
@@ -290,5 +314,6 @@ X.fillStyle='#000';X.beginPath();X.arc(-16+(h?0:2),-8+b,5,0,7);X.arc(16+(h?0:-2)
 X.fillStyle='#ff8aa8aa';X.fillRect(-34,6+b,11,6);X.fillRect(23,6+b,11,6);
 X.fillStyle='#000';if(h){X.beginPath();X.arc(0,12+b,10,0,3.14);X.fill()}else X.fillRect(-10,20+b,20,3);
 X.restore()}
-requestAnimationFrame(loop);
+RAF(loop);
+loop(Date.now());
 </script></body></html>

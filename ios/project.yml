@@ -1,0 +1,41 @@
+name: EcosDeRaiz
+options:
+  bundleIdPrefix: com.ecosderais
+  deploymentTarget:
+    iOS: "13.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+
+targets:
+  EcosDeRaiz:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Resources
+        excludes:
+          - "index.html"
+      - path: Resources/index.html
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ecosderais.game
+        PRODUCT_NAME: EcosDeRaiz
+        INFOPLIST_FILE: Info.plist
+        GENERATE_INFOPLIST_FILE: "NO"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+
+schemes:
+  EcosDeRaiz:
+    build:
+      targets:
+        EcosDeRaiz: all
+    run:
+      config: Release
+    archive:
+      config: Release

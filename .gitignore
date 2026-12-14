@@ -1,0 +1,22 @@
+# Arquivos gerados pelo build: a fonte é o index.html e o assets/icon.png da raiz.
+android/app/src/main/assets/index.html
+android/app/src/main/res/mipmap-nodpi/ic_launcher.png
+ios/Resources/index.html
+ios/Resources/Assets.xcassets/AppIcon.appiconset/Icon.png
+ios/EcosDeRaiz.xcodeproj/
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+*.keystore
+
+# iOS
+ios/build/
+build/
+DerivedData/
+
+# macOS
+.DS_Store
